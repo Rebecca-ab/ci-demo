@@ -1,16 +1,47 @@
-# React + Vite
+# ci-demo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+![CI](https://github.com/Rebecca-ab/ci-demo/actions/workflows/ci.yml/badge.svg)
 
-Currently, two official plugins are available:
+A small React + Vite app used to practise CI/CD with GitHub Actions.
+Live site: https://rebecca-ab.github.io/ci-demo/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What the pipeline does
 
-## React Compiler
+```mermaid
+flowchart LR
+  A[Push or pull request] --> B[CI: install, lint, test, build]
+  B -->|passes| C[Merge allowed]
+  B -->|fails| D[Merge blocked]
+  C --> E[Merge to main]
+  E --> F[Deploy: test, build, publish to GitHub Pages]
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**CI** (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request:
 
-## Expanding the ESLint configuration
+1. Check out the code and set up Node 20, with npm caching
+2. `npm ci` installs exactly what the lock file specifies
+3. `npm run lint` runs ESLint
+4. `npm test` runs the Vitest tests
+5. `npm run build` produces the production bundle
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+**Deploy** (`.github/workflows/deploy.yml`) runs on every merge to `main`. It tests, builds and publishes the `dist` folder to GitHub Pages.
+
+## Branch protection
+
+A ruleset on `main` requires a pull request and a passing `CI / build` check before anything can be merged. A failing test blocks the merge.
+
+## Run it locally
+
+```bash
+npm install
+npm run lint
+npm test
+npm run build
+npm run dev
+```
+
+## What I learned
+
+- Reading a failing CI log to find the failing file and line
+- Why `npm ci` is used in pipelines instead of `npm install`
+- Why a required check matters: without it, a red pipeline doesn't stop a merge
